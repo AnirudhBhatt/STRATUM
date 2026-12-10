@@ -1,0 +1,21 @@
+# Production-like profile: no defaults for secrets, no Swagger unless explicitly enabled.
+spring:
+  datasource:
+    url: ${STRATUM_DB_URL}
+    username: ${STRATUM_DB_USERNAME}
+
+# Actuator (health probes, Prometheus) on its own port, reachable only inside the deployment network.
+management:
+  server:
+    port: ${STRATUM_MANAGEMENT_PORT:9091}
+
+springdoc:
+  api-docs:
+    enabled: ${STRATUM_SWAGGER_ENABLED:false}
+  swagger-ui:
+    enabled: ${STRATUM_SWAGGER_ENABLED:false}
+
+stratum:
+  security:
+    cors:
+      allowed-origins: ${STRATUM_CORS_ORIGINS}

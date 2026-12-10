@@ -1,0 +1,13 @@
+# Local development. Cookies over plain HTTP; demo users seeded from STRATUM_DEMO_PASSWORD.
+stratum:
+  security:
+    refresh-token:
+      cookie-secure: false
+  demo:
+    seed-users: true
+    simulation-enabled: true
+    password: ${STRATUM_DEMO_PASSWORD:}
+
+logging:
+  level:
+    com.stratum: DEBUG

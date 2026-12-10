@@ -1,0 +1,10 @@
+# Demo add-on for the docker compose stack, used together with prod: SPRING_PROFILES_ACTIVE=prod,demo.
+# Seeds the four demo users and enables the labelled simulation harness. Never use on a real deployment.
+stratum:
+  security:
+    refresh-token:
+      cookie-secure: false        # the compose stack serves plain HTTP on localhost
+  demo:
+    seed-users: true
+    simulation-enabled: true
+    password: ${STRATUM_DEMO_PASSWORD}

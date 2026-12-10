@@ -1,0 +1,50 @@
+# Test profile. The secret below exists only for automated tests and protects nothing.
+stratum:
+  security:
+    jwt:
+      secret: test-only-secret-0123456789abcdef0123456789abcdef
+    refresh-token:
+      cookie-secure: false
+  analytics:
+    cache-ttl: 0s                 # tests assert on fresh results
+  demo:
+    seed-users: false
+    simulation-enabled: true      # the redelivery harness is tested in EventPipelineTest
+  # Most tests drive Sagas explicitly (SagaExecutor.run) so assertions are deterministic; with the relay off,
+  # nothing reaches Kafka unless a test enables it.
+  outbox:
+    relay:
+      enabled: false
+  # Breakers stay closed unless a test sets tighter limits: one shared context runs many deliberate failures.
+  resilience:
+    circuit-breaker:
+      sliding-window-size: 1000
+      minimum-number-of-calls: 1000
+    fault-profile-cache: 0s
+  # Most test classes sign in many users from one address; RateLimitTest sets real limits.
+  rate-limit:
+    login-per-minute: 100000
+    writes-per-minute: 100000
+    reads-per-minute: 100000
+  alerts:
+    enabled: false               # tests run the engine explicitly
+    minimum-sample: 3
+  # Stall detection and auto-recovery are driven explicitly by the tests that cover them.
+  recovery:
+    scheduler-enabled: false
+    auto:
+      base-delay: 0s
+  kafka:
+    retry:
+      attempts: 3
+      delay-ms: 200
+
+spring:
+  datasource:
+    hikari:
+      maximum-pool-size: 30
+
+logging:
+  level:
+    com.stratum: INFO
+    org.testcontainers: WARN

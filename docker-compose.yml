@@ -1,0 +1,111 @@
+# STRATUM local stack: PostgreSQL, Redis, Kafka (single node, KRaft), backend, console.
+#   cp .env.example .env    # fill in the values marked <...>
+#   docker compose up -d --build
+#   open http://localhost:8088
+# Optional tracing and metrics UIs: docker compose --profile observability up -d   (Jaeger :16686, Prometheus :9090)
+# Downstream services (customer, order, payment, inventory) are simulated inside the backend.
+
+name: stratum
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: stratum
+      POSTGRES_USER: ${STRATUM_DB_USERNAME:-stratum}
+      POSTGRES_PASSWORD: ${STRATUM_DB_PASSWORD:?set STRATUM_DB_PASSWORD in .env}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d stratum"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7.4-alpine
+    command: ["redis-server", "--requirepass", "${STRATUM_REDIS_PASSWORD:?set STRATUM_REDIS_PASSWORD in .env}", "--save", "", "--appendonly", "no"]
+    environment:
+      REDISCLI_AUTH: ${STRATUM_REDIS_PASSWORD}
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  kafka:
+    image: apache/kafka:3.9.1
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 10s
+      retries: 20
+
+  backend:
+    build: ./backend
+    image: stratum-backend:local
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      kafka: { condition: service_healthy }
+    environment:
+      SPRING_PROFILES_ACTIVE: prod,demo
+      STRATUM_DB_URL: jdbc:postgresql://postgres:5432/stratum
+      STRATUM_DB_USERNAME: ${STRATUM_DB_USERNAME:-stratum}
+      STRATUM_DB_PASSWORD: ${STRATUM_DB_PASSWORD}
+      STRATUM_JWT_SECRET: ${STRATUM_JWT_SECRET:?set STRATUM_JWT_SECRET in .env}
+      STRATUM_DEMO_PASSWORD: ${STRATUM_DEMO_PASSWORD:?set STRATUM_DEMO_PASSWORD in .env}
+      STRATUM_CORS_ORIGINS: http://localhost:8088
+      STRATUM_KAFKA_BOOTSTRAP: kafka:9092
+      STRATUM_REDIS_HOST: redis
+      STRATUM_REDIS_PASSWORD: ${STRATUM_REDIS_PASSWORD}
+      STRATUM_MANAGEMENT_PORT: 9091
+      STRATUM_SWAGGER_ENABLED: ${STRATUM_SWAGGER_ENABLED:-false}
+      STRATUM_OTLP_ENABLED: ${STRATUM_OTLP_ENABLED:-false}
+      STRATUM_OTLP_ENDPOINT: http://jaeger:4318/v1/traces
+      STRATUM_RATELIMIT_WRITESPERMINUTE: ${STRATUM_RATELIMIT_WRITESPERMINUTE:-120}
+      STRATUM_RATELIMIT_READSPERMINUTE: ${STRATUM_RATELIMIT_READSPERMINUTE:-600}
+      # Trust X-Forwarded-For from the console's nginx (private network), so login limits apply per client.
+      SERVER_FORWARD_HEADERS_STRATEGY: native
+    ports:
+      - "127.0.0.1:8080:8080"     # API, for k6 and the failure drills; the console reaches it through nginx
+
+  console:
+    build: ./frontend
+    image: stratum-console:local
+    depends_on:
+      backend: { condition: service_healthy }
+    ports:
+      - "127.0.0.1:8088:8080"
+
+  jaeger:
+    profiles: [observability]
+    image: jaegertracing/jaeger:2.11.0
+    ports:
+      - "127.0.0.1:16686:16686"
+
+  prometheus:
+    profiles: [observability]
+    image: prom/prometheus:v3.7.3
+    volumes:
+      - ./deploy/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "127.0.0.1:9090:9090"
+
+volumes:
+  postgres-data:
+  kafka-data:

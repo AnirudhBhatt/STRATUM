@@ -1,0 +1,194 @@
+spring:
+  application:
+    name: stratum
+  profiles:
+    default: dev
+  datasource:
+    url: ${STRATUM_DB_URL:jdbc:postgresql://localhost:5432/stratum}
+    username: ${STRATUM_DB_USERNAME:stratum}
+    password: ${STRATUM_DB_PASSWORD}
+    hikari:
+      maximum-pool-size: ${STRATUM_DB_POOL_SIZE:20}
+      # Fail a request after 3 s without a connection (default 30 s): during a database outage callers get a quick
+      # 503 instead of hanging (verified by the failure drills, docs/08-failure-drills.md).
+      connection-timeout: 3000
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate          # Flyway owns the schema in every profile
+    properties:
+      hibernate:
+        jdbc.time_zone: UTC
+        jdbc.batch_size: 50
+        order_inserts: true
+        order_updates: true
+  flyway:
+    locations: classpath:db/migration
+  data:
+    redis:
+      host: ${STRATUM_REDIS_HOST:localhost}
+      port: ${STRATUM_REDIS_PORT:6379}
+      password: ${STRATUM_REDIS_PASSWORD:}
+      # Redis holds only data that may be lost (rate-limit counters, revoked token ids). Fail fast so a
+      # Redis outage costs a few milliseconds per request, not a stalled request thread.
+      timeout: 300ms
+      connect-timeout: 500ms
+  task:
+    scheduling:
+      pool:
+        size: 4                   # relay, retention, stall detection/auto-recovery and health snapshots run independently
+  jackson:
+    default-property-inclusion: non_null
+    deserialization:
+      fail-on-unknown-properties: true   # API requests are strict; event consumers relax this separately
+  kafka:
+    bootstrap-servers: ${STRATUM_KAFKA_BOOTSTRAP:localhost:9092}
+    producer:
+      # Idempotent producer: broker de-duplicates retries of the same send, so a network retry cannot
+      # write an event twice. (Relay crashes can still republish; consumers handle that.)
+      acks: all
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      properties:
+        enable.idempotence: true
+        max.block.ms: 5000
+        delivery.timeout.ms: 10000
+        request.timeout.ms: 5000
+    consumer:
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      properties:
+        isolation.level: read_committed
+        # A crashed instance's partitions move to the survivors after 10 s without heartbeats (Kafka default 45 s,
+        # which the crash drill showed as 25 s or more of new orders waiting in CREATED). Heartbeats run on their
+        # own thread, so a long Saga step does not count against this; max.poll.interval.ms covers that.
+        session.timeout.ms: 10000
+        heartbeat.interval.ms: 3000
+    template:
+      observation-enabled: true   # producer spans put the trace context into Kafka headers
+    listener:
+      observation-enabled: true   # consumer spans continue that trace
+      ack-mode: record          # commit each offset after its database transaction commits
+  mvc:
+    problemdetails:
+      enabled: false              # our own @RestControllerAdvice produces RFC 9457 bodies
+
+server:
+  error:
+    include-stacktrace: never
+    include-message: never
+  shutdown: graceful
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  metrics:
+    tags:
+      application: stratum
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+        stratum.saga.step: true
+        stratum.service.call: true
+  tracing:
+    sampling:
+      probability: ${STRATUM_TRACE_SAMPLING:1.0}
+  otlp:
+    tracing:
+      endpoint: ${STRATUM_OTLP_ENDPOINT:http://localhost:4318/v1/traces}
+      export:
+        enabled: ${STRATUM_OTLP_ENABLED:false}   # on in docker compose, where a collector runs
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+stratum:
+  demo:
+    # Test harness endpoints under /api/v1/admin/simulation (duplicate delivery). Off unless asked for.
+    simulation-enabled: ${STRATUM_DEMO_SIMULATION:false}
+  security:
+    jwt:
+      secret: ${STRATUM_JWT_SECRET}
+      issuer: stratum
+      access-token-ttl: 15m
+    refresh-token:
+      ttl: 7d
+      cookie-secure: true
+    login:
+      max-failed-attempts: 5
+      lockout-duration: 15m
+    cors:
+      allowed-origins: ${STRATUM_CORS_ORIGINS:http://localhost:5173}
+  idempotency:
+    retention: 24h
+  orchestration:
+    # Saga workers = Kafka listener threads for transaction.created; keep below the DB pool size,
+    # because each running step holds a connection.
+    concurrency: 6
+  kafka:
+    partitions: 6
+    replication-factor: 1     # single local broker; use 3 with min.insync.replicas=2 on a real cluster
+    retry:
+      attempts: 4             # 1 delivery + 3 retry topics, then the dead-letter topic
+      delay-ms: 1000
+  outbox:
+    relay:
+      enabled: true
+      interval-ms: 250
+      batch-size: 200
+      max-attempts: 10
+    retention:
+      published: 7d
+      processed-markers: 14d
+  resilience:
+    # One circuit breaker and one bulkhead per logical service. Only transient failures (timeouts, outages,
+    # simulated faults) count against a breaker; a declined payment is a correct answer, not a failure.
+    circuit-breaker:
+      failure-rate-threshold: 50       # percent of the sliding window
+      sliding-window-size: 20          # last N calls
+      minimum-number-of-calls: 10
+      wait-in-open-state: 10s
+      permitted-calls-in-half-open-state: 3
+    bulkhead:
+      max-concurrent-calls: 20         # per service; a full bulkhead fails fast as a transient error
+    fault-profile-cache: 1s            # how long an instance may use a fault profile before re-reading it
+  recovery:
+    scheduler-enabled: true
+    scan-interval: 15s
+    stall-threshold: 60s               # in-flight with no heartbeat for this long = stalled
+    auto:
+      max-attempts: 3                  # automatic RESUME attempts before falling back to COMPENSATE (or parking)
+      base-delay: 30s                  # delay before automatic attempt n is base-delay × 2^(n-1)
+    executor-threads: 4
+  analytics:
+    cache-ttl: 10s                     # heavy analytics results are shared among viewers for this long
+  alerts:
+    enabled: true
+    evaluation-interval: 30s
+    look-back: 15m                     # window of the rate rules
+    minimum-sample: 10                 # finished transactions needed before a rate rule may fire
+    failure-rate-threshold: 0.25
+    latency-p95-threshold-ms: 5000
+    retry-threshold: 10                # extra attempts per service within the look-back
+    outbox-stuck-after: 60s
+  health:
+    snapshot-interval: 15s
+    retention: 7d
+  rate-limit:
+    enabled: true
+    # Fixed one-minute windows in Redis. Login is limited per client IP, everything else per signed-in user
+    # (or per IP for the anonymous refresh/logout calls).
+    login-per-minute: 10
+    writes-per-minute: 120
+    reads-per-minute: 600

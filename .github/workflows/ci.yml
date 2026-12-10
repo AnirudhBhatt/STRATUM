@@ -1,0 +1,126 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    # Weekly dependency scan, Monday 03:00 UTC.
+    - cron: '0 3 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      # Testcontainers starts PostgreSQL, Redis and Kafka on the runner's Docker.
+      - run: mvn -B verify
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: surefire-reports
+          path: backend/target/surefire-reports/
+
+  console:
+    name: Console checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+
+  dependencies:
+    name: Dependency vulnerability scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      # The vulnerability database is large; keep it between runs.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/owasp/dependency-check-data
+          key: dependency-check-data-${{ github.run_id }}
+          restore-keys: dependency-check-data-
+      # Fails on any dependency with a CVSS score of 7 or more.
+      # An NVD API key (repository secret NVD_API_KEY) makes the database download much faster.
+      - name: OWASP dependency-check
+        env:
+          NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
+        run: |
+          KEY_ARG=""
+          if [ -n "$NVD_API_KEY" ]; then KEY_ARG="-DnvdApiKey=$NVD_API_KEY"; fi
+          mvn -B org.owasp:dependency-check-maven:13.0.0:check \
+            -DfailBuildOnCVSS=7 -Dformats=HTML,JSON $KEY_ARG
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dependency-check-report
+          path: backend/target/dependency-check-report.*
+
+  stack:
+    name: Images and compose smoke test
+    needs: [backend, console]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Throwaway secrets for this run only
+        run: |
+          {
+            echo "STRATUM_DB_PASSWORD=$(openssl rand -hex 16)"
+            echo "STRATUM_REDIS_PASSWORD=$(openssl rand -hex 16)"
+            echo "STRATUM_JWT_SECRET=$(openssl rand -hex 32)"
+            echo "STRATUM_DEMO_PASSWORD=$(openssl rand -hex 12)"
+          } > .env
+      - run: docker compose config --quiet
+      - run: docker compose up -d --build --wait --wait-timeout 300
+      - name: Sign in through the console's proxy and run the demo
+        run: |
+          set -a; . ./.env; set +a
+          curl -fsS http://localhost:8088/healthz
+          curl -fsS -o /dev/null -X POST http://localhost:8088/api/v1/auth/login \
+            -H 'Content-Type: application/json' \
+            -d "{\"email\":\"ops@stratum.local\",\"password\":\"${STRATUM_DEMO_PASSWORD}\"}"
+          python3 scripts/demo/demo.py seed compensation duplicate
+      - if: failure()
+        run: docker compose logs --no-color --tail 300
+      - if: always()
+        run: docker compose down -v

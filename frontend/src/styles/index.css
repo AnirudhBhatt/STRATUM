@@ -1,0 +1,91 @@
+@import "tailwindcss";
+@import "./tokens.css";
+
+/* Map the design tokens into Tailwind so utilities (bg-surface, text-secondary, rounded-panel…) follow the theme.
+   "reference" emits no variables of its own: tokens.css stays the only place values are declared. */
+@theme inline reference {
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+
+  --color-canvas: var(--canvas);
+  --color-canvas-raised: var(--canvas-raised);
+  --color-surface: var(--surface);
+  --color-surface-subtle: var(--surface-subtle);
+  --color-glass: var(--glass);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-primary: var(--text-primary);
+  --color-secondary: var(--text-secondary);
+  --color-tertiary: var(--text-tertiary);
+  --color-accent: var(--accent);
+  --color-violet: var(--accent-violet);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+
+  --radius-control: var(--radius-control);
+  --radius-panel: var(--radius-panel);
+  --radius-overlay: var(--radius-overlay);
+  --radius-pill: var(--radius-pill);
+
+  --shadow-raised: var(--shadow-raised);
+
+  --ease-out: var(--ease-out);
+  --ease-standard: var(--ease-standard);
+}
+
+/* Type scale from docs/06-design-system.md. */
+@utility text-display { font-size: 40px; line-height: 44px; font-weight: 600; letter-spacing: -0.025em; }
+@utility text-title { font-size: 24px; line-height: 30px; font-weight: 600; letter-spacing: -0.015em; }
+@utility text-headline { font-size: 17px; line-height: 24px; font-weight: 600; letter-spacing: -0.01em; }
+@utility text-body { font-size: 14px; line-height: 21px; font-weight: 400; letter-spacing: -0.005em; }
+@utility text-callout { font-size: 13px; line-height: 18px; font-weight: 500; letter-spacing: 0; }
+@utility text-caption { font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0.01em; }
+@utility text-micro { font-size: 11px; line-height: 14px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+@utility text-metric-xl { font-size: 44px; line-height: 48px; font-weight: 500; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+@utility text-metric { font-size: 22px; line-height: 26px; font-weight: 500; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+
+/* Glass is for floating layers only: top bar, command palette, drawers, tooltips, topology inspector. */
+@utility glass {
+  background: var(--glass);
+  backdrop-filter: blur(24px) saturate(140%);
+}
+
+@utility tnum { font-variant-numeric: tabular-nums; }
+
+/* Landing page: the italic serif accent in headlines, and the technology marquee. */
+@utility font-accent {
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+@utility landing-marquee { animation: marquee 38s linear infinite; }
+
+@layer base {
+  html, body, #root { height: 100%; }
+  body {
+    margin: 0;
+    background: var(--canvas-wash), var(--canvas);
+    background-repeat: no-repeat;
+    background-color: var(--canvas);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 21px;
+    letter-spacing: -0.005em;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  ::selection { background: color-mix(in srgb, var(--accent) 30%, transparent); }
+  code, kbd, samp, pre { font-family: var(--font-mono); }
+}
+
+@keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
+}

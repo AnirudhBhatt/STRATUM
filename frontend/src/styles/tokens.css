@@ -1,0 +1,82 @@
+/* STRATUM design tokens. Source of truth for colour, type, space, radius, depth and motion.
+   Tailwind theme values reference these variables, so both themes switch through one attribute. */
+
+:root {
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
+  --font-mono: "SF Mono", "JetBrains Mono", ui-monospace, monospace;
+
+  --radius-control: 6px;
+  --radius-panel: 10px;
+  --radius-overlay: 14px;
+  --radius-pill: 999px;
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+  --dur-fast: 120ms;
+  --dur-base: 200ms;
+  --dur-slow: 320ms;
+
+  --sidebar-width: 224px;
+  --sidebar-width-collapsed: 64px;
+  --topbar-height: 52px;
+}
+
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+  --canvas: #0a0c10;
+  --canvas-raised: #0e1320;
+  --surface: #14171f;
+  --surface-subtle: #1a1e28;
+  --glass: rgba(20, 23, 31, 0.72);
+  --border: rgba(255, 255, 255, 0.07);
+  --border-strong: rgba(255, 255, 255, 0.12);
+  --text-primary: #f3f1ec;
+  --text-secondary: #9da3ae;
+  --text-tertiary: #6b717c;
+  --accent: #4d8dff;
+  --accent-violet: #8e80f5;
+  --success: #3bb287;
+  --warning: #e2a64b;
+  --danger: #e5766a;
+  /* Chart series, fixed order, validated for CVD separation on the dark surface (max four; fold the rest into "Other"). */
+  --series-1: #4d8dff;
+  --series-2: #e76624;
+  --series-3: #00a888;
+  --series-4: #9887ef;
+  --shadow-raised: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 8px 24px rgba(0, 0, 0, 0.35);
+  --canvas-wash: linear-gradient(180deg, #0e1320 0%, #0a0c10 420px);
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+  --canvas: #f7f6f3;
+  --canvas-raised: #ffffff;
+  --surface: #ffffff;
+  --surface-subtle: #f1f0ec;
+  --glass: rgba(255, 255, 255, 0.78);
+  --border: rgba(28, 29, 33, 0.08);
+  --border-strong: rgba(28, 29, 33, 0.14);
+  --text-primary: #1b1c20;
+  --text-secondary: #62656d;
+  --text-tertiary: #8e9098;
+  --accent: #2563eb;
+  --accent-violet: #6d5bd0;
+  --success: #16865a;
+  --warning: #a86a12;
+  --danger: #c9483a;
+  --series-1: #2563eb;
+  --series-2: #e0601c;
+  --series-3: #00987a;
+  --series-4: #6a4ce2;
+  --shadow-raised: 0 1px 2px rgba(16, 17, 20, 0.05), 0 8px 24px rgba(16, 17, 20, 0.06);
+  --canvas-wash: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 0ms;
+    --dur-base: 80ms;
+    --dur-slow: 80ms;
+  }
+}
