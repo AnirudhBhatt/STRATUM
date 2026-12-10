@@ -106,6 +106,10 @@ management:
       export:
         otlp:
           endpoint: ${STRATUM_OTLP_ENDPOINT:http://localhost:4318/v1/traces}
+  otlp:
+    metrics:
+      export:
+        enabled: false            # metrics are scraped from /actuator/prometheus; OTLP carries traces only
   endpoint:
     health:
       probes:
