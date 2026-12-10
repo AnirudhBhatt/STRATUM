@@ -5,7 +5,7 @@ on:
     branches: [main]
   pull_request:
   schedule:
-    # Weekly dependency scan, Monday 03:00 UTC.
+    # Weekly run, Monday 03:00 UTC, so newly published vulnerabilities are caught.
     - cron: '0 3 * * 1'
   workflow_dispatch:
 
@@ -62,38 +62,26 @@ jobs:
   dependencies:
     name: Dependency vulnerability scan
     runs-on: ubuntu-latest
-    timeout-minutes: 40
-    defaults:
-      run:
-        working-directory: backend
+    timeout-minutes: 15
+    env:
+      OSV_SCANNER_VERSION: 2.7.1
+      OSV_SCANNER_SHA256: fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '21'
-          cache: maven
-      # The vulnerability database is large; keep it between runs.
-      - uses: actions/cache@v4
-        with:
-          path: ~/.m2/repository/org/owasp/dependency-check-data
-          key: dependency-check-data-${{ github.run_id }}
-          restore-keys: dependency-check-data-
-      # Fails on any dependency with a CVSS score of 7 or more.
-      # An NVD API key (repository secret NVD_API_KEY) makes the database download much faster.
-      - name: OWASP dependency-check
-        env:
-          NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
+      # OSV-Scanner checks the backend's Maven dependencies (including transitive ones)
+      # and the console's npm lockfile against the OSV database. It needs no API key.
+      - name: Install OSV-Scanner
         run: |
-          KEY_ARG=""
-          if [ -n "$NVD_API_KEY" ]; then KEY_ARG="-DnvdApiKey=$NVD_API_KEY"; fi
-          mvn -B org.owasp:dependency-check-maven:13.0.0:check \
-            -DfailBuildOnCVSS=7 -Dformats=HTML,JSON $KEY_ARG
-      - if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: dependency-check-report
-          path: backend/target/dependency-check-report.*
+          curl -fsSL -o osv-scanner \
+            "https://github.com/google/osv-scanner/releases/download/v${OSV_SCANNER_VERSION}/osv-scanner_linux_amd64"
+          echo "${OSV_SCANNER_SHA256}  osv-scanner" | sha256sum -c -
+          chmod +x osv-scanner
+      # Fails the job if any dependency has a known vulnerability.
+      - name: Scan dependencies
+        run: |
+          ./osv-scanner scan source \
+            -L backend/pom.xml -L frontend/package-lock.json \
+            --format table
 
   stack:
     name: Images and compose smoke test

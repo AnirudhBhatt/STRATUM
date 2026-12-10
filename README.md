@@ -102,7 +102,7 @@ npm run dev        # http://localhost:5173, /api is proxied to the backend
 
 * Load: `k6 run scripts/load/create-load.js` (and `read-load.js`, `saga-throughput.js`); results in [docs/11-performance.md](docs/11-performance.md).
 * Failure drills: `python3 scripts/load/failure-drills.py`; results in [docs/08-failure-drills.md](docs/08-failure-drills.md).
-* CI: [.github/workflows/ci.yml](.github/workflows/ci.yml) runs the backend tests (Testcontainers), the console checks and an OWASP dependency scan (also weekly), then builds both images and smoke-tests the compose stack with the demo.
+* CI: [.github/workflows/ci.yml](.github/workflows/ci.yml) runs the backend tests (Testcontainers), the console checks and an OSV-Scanner dependency scan of the backend and console (also weekly), then builds both images and smoke-tests the compose stack with the demo.
 
 ## Stack
 

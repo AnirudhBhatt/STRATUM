@@ -44,7 +44,7 @@ The images verified here were built from the same Dockerfiles' runtime stages, u
 |---|---|
 | Backend tests | `mvn -B verify` on Java 21. Testcontainers starts PostgreSQL, Redis and Kafka on the runner. Surefire reports are uploaded on failure. |
 | Console checks | `npm ci`, typecheck, lint, Vitest, production build |
-| Dependency vulnerability scan | OWASP dependency-check on the backend, weekly (Monday 03:00 UTC) and on every push. Fails on any dependency with CVSS 7 or above. The NVD database is cached between runs; the repository secret `NVD_API_KEY` makes its download much faster. The HTML and JSON reports are uploaded. |
+| Dependency vulnerability scan | OSV-Scanner (pinned version, checksum-verified) on `backend/pom.xml`, including transitive dependencies, and `frontend/package-lock.json`, on every push and weekly (Monday 03:00 UTC). Needs no API key. Fails on any dependency with a known vulnerability. |
 | Images and compose smoke test | After both jobs pass: generates throwaway secrets, runs `docker compose up --build --wait`, signs in through the console's proxy, runs `scripts/demo/demo.py seed compensation duplicate`, prints logs on failure, then tears down with `down -v` |
 
 The workflow passes `actionlint`. It has not run on GitHub yet, because the project has no GitHub repository. It runs on the first push.
