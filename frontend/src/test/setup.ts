@@ -29,3 +29,8 @@ class IntersectionObserverStub {
   takeRecords() { return []; }
 }
 globalThis.IntersectionObserver ??= IntersectionObserverStub as unknown as typeof IntersectionObserver;
+// jsdom has no SVG geometry. The 2D topology view animates particles along edge paths with these,
+// and a frame that lands during a test would otherwise throw an uncaught error.
+const svgGeometry = SVGElement.prototype as unknown as Pick<SVGPathElement, 'getTotalLength' | 'getPointAtLength'>;
+svgGeometry.getTotalLength ??= () => 0;
+svgGeometry.getPointAtLength ??= () => ({ x: 0, y: 0 }) as DOMPoint;
