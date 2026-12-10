@@ -14,9 +14,9 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import com.stratum.audit.AuditRecorder;
 import com.stratum.common.error.ErrorCode;
 import com.stratum.common.error.ResourceNotFoundException;
@@ -113,7 +113,7 @@ public class ServiceRegistry {
         try {
             return new ServiceInfo(rs.getShort(1), rs.getString(2), rs.getString(3), rs.getString(4), rs.getBoolean(5),
                     parse(rs.getString(6)), json.readTree(rs.getString(7)), rs.getTimestamp(8).toInstant());
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalStateException("Corrupt service_registry row " + rs.getString(2), e);
         }
     }
@@ -121,7 +121,7 @@ public class ServiceRegistry {
     private FaultProfile parse(String value) {
         try {
             return json.readValue(value, FaultProfile.class).normalized();
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalStateException("Unreadable fault profile: " + value, e);
         }
     }
@@ -129,7 +129,7 @@ public class ServiceRegistry {
     private String write(FaultProfile profile) {
         try {
             return json.writeValueAsString(profile);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalStateException(e);
         }
     }

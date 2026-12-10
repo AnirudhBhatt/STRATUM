@@ -18,8 +18,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import com.stratum.orchestration.SagaExecutor;
 import com.stratum.support.IntegrationTest;
 import com.stratum.support.TestUsers;
@@ -74,11 +74,11 @@ class OperationalIntelligenceTest {
 
         JsonNode latency = read(mvc.perform(get("/api/v1/analytics/latency?window=1h&bucket=5m").header("Authorization", viewer.bearer()))
                 .andExpect(status().isOk()));
-        assertThat(latency.get("bySteps").findValuesAsText("stepType")).contains("CUSTOMER_VALIDATION", "PAYMENT_AUTHORIZATION");
+        assertThat(latency.get("bySteps").findValuesAsString("stepType")).contains("CUSTOMER_VALIDATION", "PAYMENT_AUTHORIZATION");
 
         JsonNode failures = read(mvc.perform(get("/api/v1/analytics/failure-rates?window=1h").header("Authorization", viewer.bearer()))
                 .andExpect(status().isOk()));
-        assertThat(failures.get("byFailure").findValuesAsText("failureCode")).contains("INSUFFICIENT_STOCK", "CUSTOMER_SUSPENDED");
+        assertThat(failures.get("byFailure").findValuesAsString("failureCode")).contains("INSUFFICIENT_STOCK", "CUSTOMER_SUSPENDED");
         assertThat(failures.get("failureRate").asDouble()).isGreaterThan(0.0);
 
         mvc.perform(get("/api/v1/analytics/recovery?window=1h").header("Authorization", viewer.bearer()))
@@ -136,7 +136,7 @@ class OperationalIntelligenceTest {
         JsonNode resolved = read(mvc.perform(get("/api/v1/alerts/{id}", alertId).header("Authorization", viewer.bearer()))
                 .andExpect(status().isOk()));
         assertThat(resolved.at("/alert/status").asText()).isEqualTo("RESOLVED");
-        assertThat(resolved.get("history").findValuesAsText("toStatus")).containsExactly("OPEN", "ACKNOWLEDGED", "RESOLVED");
+        assertThat(resolved.get("history").findValuesAsString("toStatus")).containsExactly("OPEN", "ACKNOWLEDGED", "RESOLVED");
         assertThat(resolved.get("history").get(2).get("note").asText()).isEqualTo("Condition no longer detected");
         assertThat(resolved.get("allowedTransitions")).isEmpty();
         changeStatus(ops, alertId, "INVESTIGATING", null).andExpect(status().isConflict());
@@ -221,7 +221,7 @@ class OperationalIntelligenceTest {
     void catalogueListsCustomersAndProductsWithStock() throws Exception {
         var viewer = users.signIn(mvc, "VIEWER");
         JsonNode body = read(mvc.perform(get("/api/v1/catalogue").header("Authorization", viewer.bearer())).andExpect(status().isOk()));
-        assertThat(body.get("customers").findValuesAsText("ref")).contains("CUS-10001", "CUS-10007");
+        assertThat(body.get("customers").findValuesAsString("ref")).contains("CUS-10001", "CUS-10007");
         JsonNode digital = null;
         for (JsonNode p : body.get("products")) {
             if (p.get("digital").asBoolean()) {

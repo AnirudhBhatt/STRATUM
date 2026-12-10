@@ -9,9 +9,9 @@ import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.common.header.Header;
 import org.springframework.kafka.retrytopic.RetryTopicHeaders;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /** A received event: the parsed envelope plus where it came from. */
 public record ConsumedEvent(
@@ -23,7 +23,7 @@ public record ConsumedEvent(
         JsonNode root;
         try {
             root = json.readTree(record.value());
-        } catch (JsonProcessingException | IllegalArgumentException e) {
+        } catch (JacksonException | IllegalArgumentException e) {
             throw new EventContractViolation("Payload is not JSON");
         }
         if (root == null || !root.hasNonNull("eventId") || !root.hasNonNull("eventType") || !root.has("data")) {

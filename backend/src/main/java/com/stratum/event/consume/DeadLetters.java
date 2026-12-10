@@ -17,9 +17,9 @@ import org.springframework.kafka.support.KafkaHeaders;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.TextNode;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.StringNode;
 import com.stratum.audit.AuditRecorder;
 import com.stratum.common.error.ErrorCode;
 import com.stratum.common.error.ResourceNotFoundException;
@@ -116,9 +116,9 @@ public class DeadLetters {
     private JsonNode readPayload(String value) {
         try {
             JsonNode node = json.readTree(value);
-            return node == null ? TextNode.valueOf("") : node;
+            return node == null ? StringNode.valueOf("") : node;
         } catch (Exception e) {
-            return TextNode.valueOf(value == null ? "" : truncate(value, 10_000));   // keep unparseable payloads as text
+            return StringNode.valueOf(value == null ? "" : truncate(value, 10_000));   // keep unparseable payloads as text
         }
     }
 

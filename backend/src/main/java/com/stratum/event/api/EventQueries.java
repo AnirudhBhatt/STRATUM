@@ -15,7 +15,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.stratum.common.error.ResourceNotFoundException;
 import com.stratum.common.web.PageResponse;
 import com.stratum.event.consume.DeadLetterEvent;

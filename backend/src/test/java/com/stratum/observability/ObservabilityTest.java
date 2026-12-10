@@ -15,13 +15,14 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.actuate.observability.AutoConfigureObservability;
+import org.springframework.boot.micrometer.metrics.test.autoconfigure.AutoConfigureMetrics;
+import org.springframework.boot.micrometer.tracing.test.autoconfigure.AutoConfigureTracing;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.stratum.support.IntegrationTest;
 import com.stratum.support.TestUsers;
 
@@ -30,7 +31,8 @@ import com.stratum.support.TestUsers;
  * enabled but nothing is exported; the trace ids written to audit rows and outbox headers are what is checked.
  */
 @IntegrationTest
-@AutoConfigureObservability
+@AutoConfigureMetrics
+@AutoConfigureTracing
 @TestPropertySource(properties = "stratum.outbox.relay.enabled=true")
 class ObservabilityTest {
 

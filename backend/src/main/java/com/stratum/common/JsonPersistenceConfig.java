@@ -1,22 +1,22 @@
 package com.stratum.common;
 
 import org.hibernate.cfg.AvailableSettings;
-import org.hibernate.type.format.jackson.JacksonJsonFormatMapper;
-import org.springframework.boot.autoconfigure.orm.jpa.HibernatePropertiesCustomizer;
+import org.hibernate.type.format.jackson.Jackson3JsonFormatMapper;
+import org.springframework.boot.hibernate.autoconfigure.HibernatePropertiesCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Makes Hibernate serialize JSONB columns with the application's ObjectMapper, so java.time values
+ * Makes Hibernate serialize JSONB columns with the application's JsonMapper, so java.time values
  * and naming rules are identical in API responses, events and stored JSON.
  */
 @Configuration
 class JsonPersistenceConfig {
 
     @Bean
-    HibernatePropertiesCustomizer jsonFormatMapper(ObjectMapper objectMapper) {
-        return properties -> properties.put(AvailableSettings.JSON_FORMAT_MAPPER, new JacksonJsonFormatMapper(objectMapper));
+    HibernatePropertiesCustomizer jsonFormatMapper(JsonMapper jsonMapper) {
+        return properties -> properties.put(AvailableSettings.JSON_FORMAT_MAPPER, new Jackson3JsonFormatMapper(jsonMapper));
     }
 }

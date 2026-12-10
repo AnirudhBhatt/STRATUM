@@ -1,6 +1,6 @@
 package com.stratum.orchestration.step;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import com.stratum.orchestration.simulated.ServiceCallException;
 import com.stratum.transaction.domain.StepType;
 

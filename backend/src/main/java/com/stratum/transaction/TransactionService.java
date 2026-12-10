@@ -22,9 +22,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import com.stratum.audit.AuditRecorder;
 import com.stratum.auth.api.AuthenticatedUser;
 import com.stratum.common.error.ErrorCode;
@@ -197,7 +197,7 @@ public class TransactionService {
         try {
             byte[] canonical = objectMapper.writeValueAsString(request).getBytes(StandardCharsets.UTF_8);
             return java.util.HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(canonical));
-        } catch (JsonProcessingException | NoSuchAlgorithmException e) {
+        } catch (JacksonException | NoSuchAlgorithmException e) {
             throw new IllegalStateException("Cannot hash request", e);
         }
     }

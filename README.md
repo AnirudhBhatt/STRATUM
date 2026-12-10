@@ -106,4 +106,4 @@ npm run dev        # http://localhost:5173, /api is proxied to the backend
 
 ## Stack
 
-Java 21 · Spring Boot 3 · PostgreSQL 16 · Flyway · Apache Kafka · Redis · Resilience4j · Micrometer / OpenTelemetry · React · TypeScript · Vite · Tailwind · Framer Motion · React Three Fiber · Docker · GitHub Actions · Testcontainers · k6
+Java 21 · Spring Boot 4 · PostgreSQL 16 · Flyway · Apache Kafka · Redis · Resilience4j · Micrometer / OpenTelemetry · React · TypeScript · Vite · Tailwind · Framer Motion · React Three Fiber · Docker · GitHub Actions · Testcontainers · k6

@@ -153,7 +153,7 @@ flowchart LR
 
 | Dependency | Purpose |
 |---|---|
-| Spring Boot 3.4, Java 21 | Application framework; records, sealed types, virtual threads not used for the Saga pool (bounded platform pool for back-pressure) |
+| Spring Boot 4.1, Java 21 | Application framework; records, sealed types, virtual threads not used for the Saga pool (bounded platform pool for back-pressure) |
 | Spring Data JPA / Hibernate | Entity persistence with `@Version` optimistic locking |
 | Flyway | Versioned schema; `ddl-auto=validate` in every profile |
 | Spring Kafka | Producers, consumers, `@RetryableTopic`, DLT |

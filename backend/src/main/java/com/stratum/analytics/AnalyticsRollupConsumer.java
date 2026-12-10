@@ -6,11 +6,11 @@ import java.time.temporal.ChronoUnit;
 
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.kafka.annotation.BackOff;
 import org.springframework.kafka.annotation.DltHandler;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.kafka.annotation.RetryableTopic;
 import org.springframework.kafka.retrytopic.TopicSuffixingStrategy;
-import org.springframework.retry.annotation.Backoff;
 import org.springframework.stereotype.Component;
 
 import com.stratum.event.EventType;
@@ -40,7 +40,7 @@ class AnalyticsRollupConsumer {
 
     @RetryableTopic(
             attempts = "${stratum.kafka.retry.attempts}",
-            backoff = @Backoff(delayExpression = "${stratum.kafka.retry.delay-ms}", multiplier = 2.0),
+            backOff = @BackOff(delayString = "${stratum.kafka.retry.delay-ms}", multiplier = 2.0),
             exclude = EventContractViolation.class,
             retryTopicSuffix = "-analytics-retry",
             dltTopicSuffix = "-analytics-dlt",
@@ -82,7 +82,7 @@ class AnalyticsRollupConsumer {
                 Timestamp.from(bucket), type, completed, failed, compensated, durationMs, retries);
     }
 
-    private static String requiredText(com.fasterxml.jackson.databind.JsonNode data, String field) {
+    private static String requiredText(tools.jackson.databind.JsonNode data, String field) {
         if (!data.hasNonNull(field)) {
             throw new EventContractViolation("Missing field data." + field);
         }

@@ -18,7 +18,7 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
-import com.fasterxml.jackson.databind.node.JsonNodeFactory;
+import tools.jackson.databind.node.JsonNodeFactory;
 import com.stratum.transaction.domain.IllegalStateTransitionException;
 import com.stratum.transaction.domain.StepStatus;
 import com.stratum.transaction.domain.StepType;

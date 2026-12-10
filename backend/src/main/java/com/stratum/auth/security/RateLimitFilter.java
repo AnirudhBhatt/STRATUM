@@ -13,7 +13,7 @@ import org.springframework.http.MediaType;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.stratum.auth.RateLimitProperties;
 import com.stratum.auth.api.AuthenticatedUser;
 import com.stratum.common.error.ErrorCode;

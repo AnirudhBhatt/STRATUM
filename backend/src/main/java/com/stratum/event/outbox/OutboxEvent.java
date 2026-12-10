@@ -14,7 +14,7 @@ import jakarta.persistence.Table;
 
 import org.hibernate.annotations.JdbcTypeCode;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import org.hibernate.type.SqlTypes;
 
 /** A committed fact waiting to be published to Kafka. Written in the same DB transaction as the change it describes. */

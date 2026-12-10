@@ -74,11 +74,12 @@ spring:
   mvc:
     problemdetails:
       enabled: false              # our own @RestControllerAdvice produces RFC 9457 bodies
+  web:
+    error:
+      include-stacktrace: never
+      include-message: never
 
 server:
-  error:
-    include-stacktrace: never
-    include-message: never
   shutdown: graceful
 
 management:
@@ -97,11 +98,14 @@ management:
   tracing:
     sampling:
       probability: ${STRATUM_TRACE_SAMPLING:1.0}
-  otlp:
-    tracing:
-      endpoint: ${STRATUM_OTLP_ENDPOINT:http://localhost:4318/v1/traces}
-      export:
+    export:
+      otlp:
         enabled: ${STRATUM_OTLP_ENABLED:false}   # on in docker compose, where a collector runs
+  opentelemetry:
+    tracing:
+      export:
+        otlp:
+          endpoint: ${STRATUM_OTLP_ENDPOINT:http://localhost:4318/v1/traces}
   endpoint:
     health:
       probes:
