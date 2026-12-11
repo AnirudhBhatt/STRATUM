@@ -8,3 +8,4 @@ stratum:
     seed-users: true
     simulation-enabled: true
     password: ${STRATUM_DEMO_PASSWORD}
+    admin-password: ${STRATUM_DEMO_ADMIN_PASSWORD:}   # optional; the administrator shares the password above without it

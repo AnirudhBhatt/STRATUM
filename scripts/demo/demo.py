@@ -7,6 +7,7 @@ Uses only the Python standard library. Configuration comes from the environment:
   STRATUM_BASE_URL      API base, default http://localhost:8080
   STRATUM_CONSOLE_URL   console, default http://localhost:8088 (docker compose) - use http://localhost:5173 with Vite
   STRATUM_DEMO_PASSWORD the demo users' password (required)
+  STRATUM_DEMO_ADMIN_PASSWORD  the administrator's own password, if the stack sets one (used by: duplicate)
 
   python3 scripts/demo/demo.py                  # every scenario, in order (about 3 minutes)
   python3 scripts/demo/demo.py seed outage      # chosen scenarios
@@ -49,6 +50,8 @@ def call(method, path, body=None, user='ops', headers=None):
 def token(user):
     if user not in TOKENS:
         password = os.environ.get('STRATUM_DEMO_PASSWORD') or sys.exit('Set STRATUM_DEMO_PASSWORD')
+        if user == 'admin':
+            password = os.environ.get('STRATUM_DEMO_ADMIN_PASSWORD') or password
         status, body = call('POST', '/auth/login', {'email': f'{user}@stratum.local', 'password': password}, user=None)
         if status != 200:
             sys.exit(f'Sign-in as {user} failed: {status} {body}')

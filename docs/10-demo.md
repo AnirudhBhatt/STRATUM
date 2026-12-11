@@ -7,6 +7,7 @@ Customer, order, payment and inventory are **simulated** inside the backend. Fau
 ```bash
 cp .env.example .env && docker compose up -d --build --wait
 export STRATUM_DEMO_PASSWORD=...        # the value from .env
+export STRATUM_DEMO_ADMIN_PASSWORD=...  # only if .env sets it
 python3 scripts/demo/demo.py                    # all scenarios, about 3 minutes
 python3 scripts/demo/demo.py outage             # or one at a time
 ```

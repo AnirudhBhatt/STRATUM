@@ -107,6 +107,11 @@ public class User extends AssignedIdEntity {
         this.updatedAt = now;
     }
 
+    public void changePassword(String passwordHash, Instant now) {
+        this.passwordHash = passwordHash;
+        this.updatedAt = now;
+    }
+
     public void assignRoles(Set<Role> roles, Instant now) {
         this.roles.clear();
         this.roles.addAll(roles);
