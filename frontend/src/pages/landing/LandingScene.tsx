@@ -19,6 +19,8 @@ export interface LandingSceneProps {
   story: RefObject<number>;
   /** DOM labels keyed by service name (and "Kafka"), positioned from the scene every frame. */
   labels: RefObject<Map<string, HTMLElement>>;
+  /** The hero's free band (below its buttons, above its footer line) as fractions of the viewport height. */
+  stage: RefObject<{ top: number; bottom: number }>;
   reduced: boolean;
 }
 
@@ -39,7 +41,8 @@ export default function LandingScene(props: LandingSceneProps) {
 /** Camera poses at the middle of each chapter; the rig blends between neighbours as the story moves. */
 type Vec = [number, number, number];
 const POSES: { at: number; pos: Vec; look: Vec }[] = [
-  { at: 0.5, pos: [0, 2.6, 12.4], look: [0, 2.75, 0] },
+  { at: 0.5, pos: [0, 2.6, 12.4], look: [0, 2.75, 0] }, // replaced at run time by introPose
+
   { at: 1.5, pos: [-2.4, 3.7, 13.6], look: [-2.4, 0.1, 0] },
   { at: 2.5, pos: [-2.9, 2.5, 12.4], look: [-3, 0.1, 0] },
   { at: 3.5, pos: [-2.5, 5.4, 12.8], look: [-2.5, -0.5, 0] },
@@ -55,7 +58,37 @@ const tmpPos = new THREE.Vector3();
 const WIDE_CENTRE = 0.44;
 const WIDE_HALF = 0.5;
 
-function pose(s: number, pos: THREE.Vector3, look: THREE.Vector3, width: number, height: number, fov: number) {
+/** The intro stack: half its height, and how far its corners reach towards or away from the camera (twist included). */
+const STACK_HALF_HEIGHT = 2 * 0.46 + 0.17;
+const STACK_HALF_DEPTH = 1.5;
+const introPos = new THREE.Vector3();
+const introLook = new THREE.Vector3();
+
+/**
+ * The intro pose: the camera looks straight ahead and backs off until the whole stack fits in the hero's free band
+ * (between the buttons and the footer line) and across the screen, so no text ever sits on the strata.
+ */
+function introPose(band: { top: number; bottom: number }, aspect: number, fov: number) {
+  const t = Math.tan(THREE.MathUtils.degToRad(fov / 2));
+  // Screen units, 1 at the top edge and -1 at the bottom. Very short screens get a minimum band rather than none.
+  const bottom = 1 - 2 * Math.min(0.97, band.bottom);
+  const top = Math.max(bottom + 0.25, 1 - 2 * band.top);
+  const centre = (top + bottom) / 2;
+  let d = 8;
+  for (; d < 80; d += 0.25) {
+    const cy = -centre * d * t;
+    const high = (STACK_HALF_HEIGHT - cy) / ((d + STACK_HALF_DEPTH) * t);
+    const low = (-STACK_HALF_HEIGHT - cy) / ((d - STACK_HALF_DEPTH) * t);
+    const wide = STACK_HALF_WIDTH / ((d - STACK_HALF_DEPTH) * t * aspect);
+    if (high <= top && low >= bottom && wide <= 0.9) break;
+  }
+  const cy = -centre * d * t;
+  introPos.set(0, cy, d);
+  introLook.set(0, cy, 0);
+}
+
+function pose(s: number, pos: THREE.Vector3, look: THREE.Vector3, width: number, height: number, fov: number, band: { top: number; bottom: number }) {
+  introPose(band, width / Math.max(1, height), fov);
   blend(s, pos, look);
   // Narrow screens: the copy sits above the scene instead of beside it, so centre the scene and lower it.
   if (width < 1280 && s > 0.8) {
@@ -104,17 +137,25 @@ function frameRight(pos: THREE.Vector3, look: THREE.Vector3, halfW: number, half
 function blend(s: number, pos: THREE.Vector3, look: THREE.Vector3) {
   const first = POSES[0]!;
   const last = POSES[POSES.length - 1]!;
-  if (s <= first.at) return void (pos.set(...first.pos), look.set(...first.look));
+  if (s <= first.at) return void (pos.copy(introPos), look.copy(introLook));
   if (s >= last.at) return void (pos.set(...last.pos), look.set(...last.look));
   const i = POSES.findIndex((p) => p.at > s) - 1;
   const a = POSES[i]!;
   const b = POSES[i + 1]!;
   const k = ease((s - a.at) / (b.at - a.at));
-  pos.set(...a.pos).lerp(new THREE.Vector3(...b.pos), k);
-  look.set(...a.look).lerp(new THREE.Vector3(...b.look), k);
+  // The first pose is fitted to the screen (introPose); the others are hand-placed.
+  if (i === 0) {
+    pos.copy(introPos);
+    look.copy(introLook);
+  } else {
+    pos.set(...a.pos);
+    look.set(...a.look);
+  }
+  pos.lerp(new THREE.Vector3(...b.pos), k);
+  look.lerp(new THREE.Vector3(...b.look), k);
 }
 
-function Scene({ story, labels, reduced }: LandingSceneProps) {
+function Scene({ story, labels, stage, reduced }: LandingSceneProps) {
   const { camera, size } = useThree();
   const smooth = useRef(story.current ?? 0);
   const strata = useRef<(THREE.Group | null)[]>([]);
@@ -243,7 +284,7 @@ function Scene({ story, labels, reduced }: LandingSceneProps) {
 
     if (root.current && !reduced) root.current.rotation.y = Math.sin(time * 0.12) * 0.04;
 
-    pose(s, tmp.pos, tmp.look, size.width, size.height, (camera as THREE.PerspectiveCamera).fov);
+    pose(s, tmp.pos, tmp.look, size.width, size.height, (camera as THREE.PerspectiveCamera).fov, stage.current ?? { top: 0.7, bottom: 0.9 });
     if (reduced) {
       camera.position.copy(tmp.pos);
       look.current.copy(tmp.look);
@@ -261,12 +302,13 @@ function Scene({ story, labels, reduced }: LandingSceneProps) {
     }
 
     // DOM labels: service names in the story chapters, "Kafka" under the log in chapter 03.
+    // Service labels sit above the packet's path (it rides at y 0.55), so the moving order never covers a name.
     const labelOn = line * (1 - span(s, 3.8, 4.0)) * (size.width < 640 ? 0 : 1);
     SERVICES.forEach((name, i) => {
       const el = labels.current?.get(name);
       const g = strata.current[i];
       if (!el || !g) return;
-      tmp.v.copy(g.position).add(new THREE.Vector3(0, 0.3, 0)).project(camera);
+      tmp.v.copy(g.position).add(new THREE.Vector3(0, 0.85, 0)).project(camera);
       el.style.transform = `translate(${((tmp.v.x + 1) / 2) * size.width}px, ${((1 - tmp.v.y) / 2) * size.height}px) translate(-50%, -150%)`;
       el.style.opacity = String(labelOn);
     });

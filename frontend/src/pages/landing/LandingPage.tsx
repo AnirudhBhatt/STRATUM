@@ -39,6 +39,10 @@ export function LandingPage() {
   const [webgl] = useState(webglAvailable);
   const story = useRef(0);
   const labels = useRef(new Map<string, HTMLElement>());
+  // The free band of the hero (below the buttons, above the footer line), as fractions of the viewport height.
+  const stage = useRef({ top: 0.7, bottom: 0.9 });
+  const heroActions = useRef<HTMLDivElement>(null);
+  const heroFooter = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState<Chapter>('intro');
   const [scrolled, setScrolled] = useState(false);
 
@@ -58,10 +62,18 @@ export function LandingPage() {
         }
       });
       story.current = s;
+      // Measured against the sticky hero itself, so it holds wherever the page is scrolled to.
+      const hero = heroActions.current?.parentElement?.getBoundingClientRect();
+      const actions = heroActions.current?.getBoundingClientRect();
+      const footer = heroFooter.current?.getBoundingClientRect();
+      if (hero && actions && footer && hero.height > 0) {
+        stage.current = { top: (actions.bottom - hero.top) / hero.height + 0.03, bottom: (footer.top - hero.top) / hero.height - 0.02 };
+      }
       setActive(current);
       setScrolled(window.scrollY > 24);
     };
     measure();
+    void document.fonts?.ready.then(measure);
     window.addEventListener('scroll', measure, { passive: true });
     window.addEventListener('resize', measure);
     return () => {
@@ -79,7 +91,7 @@ export function LandingPage() {
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_70%_55%_at_50%_0%,rgba(77,141,255,0.16),transparent_70%),radial-gradient(ellipse_50%_40%_at_85%_100%,rgba(142,128,245,0.10),transparent_70%)]" />
         {webgl && (
           <Suspense fallback={null}>
-            <LandingScene story={story} labels={labels} reduced={reduced} />
+            <LandingScene story={story} labels={labels} stage={stage} reduced={reduced} />
           </Suspense>
         )}
         <div className="absolute inset-0 overflow-hidden">
@@ -135,6 +147,7 @@ export function LandingPage() {
               recovers from failure on its own.
             </motion.p>
             <motion.div
+              ref={heroActions}
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ duration: 1, delay: 0.8 }}
@@ -145,7 +158,7 @@ export function LandingPage() {
                 See how it works <ArrowDown className="size-4" aria-hidden />
               </a>
             </motion.div>
-            <div className="absolute bottom-8 left-0 flex w-full items-end justify-between px-6 text-[11px] font-medium tracking-[0.2em] text-white/40 uppercase sm:px-10">
+            <div ref={heroFooter} className="absolute bottom-8 left-0 flex w-full items-end justify-between px-6 text-[11px] font-medium tracking-[0.2em] text-white/40 uppercase sm:px-10">
               <span>(00)</span>
               <span className="flex items-center gap-2">
                 Scroll <span className="block h-6 w-px animate-pulse bg-white/40" />
@@ -207,7 +220,8 @@ export function LandingPage() {
           </p>
         </StoryChapter>
 
-        <section id="measured" aria-labelledby="measured-title" className="relative h-[190vh]">
+        {/* Below xl the figures scroll past instead of staying put, so leave a screen of room after them for the closing stack. */}
+        <section id="measured" aria-labelledby="measured-title" className="relative min-h-[190vh] pb-[90vh] xl:h-[190vh] xl:pb-0">
           <div className="flex min-h-screen flex-col justify-center px-6 py-24 sm:px-10 xl:sticky xl:top-0 lg:px-16">
             <Reveal>
               <ChapterIndex index="04" label="Measured" />
