@@ -1,0 +1,14 @@
+# Public entry point for a deployed stack: HTTPS with automatic certificates (Let's Encrypt) for STRATUM_DOMAIN.
+# The API goes straight to the backend, so X-Forwarded-For holds the visitor's own address (Caddy discards any value
+# the client sent) and the login rate limit applies per visitor. Everything else is the console.
+{$STRATUM_DOMAIN} {
+	encode zstd gzip
+	header Strict-Transport-Security "max-age=31536000"
+
+	handle /api/* {
+		reverse_proxy backend:8080
+	}
+	handle {
+		reverse_proxy console:8080
+	}
+}

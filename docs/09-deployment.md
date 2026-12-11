@@ -47,7 +47,22 @@ The images verified here were built from the same Dockerfiles' runtime stages, u
 | Dependency vulnerability scan | OSV-Scanner (pinned version, checksum-verified) on `backend/pom.xml`, including transitive dependencies, and `frontend/package-lock.json`, on every push and weekly (Monday 03:00 UTC). Needs no API key. Fails on any dependency with a known vulnerability. |
 | Images and compose smoke test | After both jobs pass: generates throwaway secrets, runs `docker compose up --build --wait`, signs in through the console's proxy, runs `scripts/demo/demo.py seed compensation duplicate`, prints logs on failure, then tears down with `down -v` |
 
-The workflow passes `actionlint`. It has not run on GitHub yet, because the project has no GitHub repository. It runs on the first push.
+The workflow runs on GitHub Actions for every push.
+
+## Public demo on one server
+
+`docker-compose.deploy.yml` adds Caddy in front of the same stack. Caddy gets and renews the HTTPS certificate, sends `/api` to the backend and everything else to the console. Only ports 80 and 443 are published, the refresh cookie is `Secure`, and every service restarts after a reboot.
+
+Needs: a Linux server (arm64 or x86) with Docker and at least 4 GB of memory (the idle stack uses about 1.1 GB, and building the images needs more), ports 80 and 443 open, and a domain name pointing at the server.
+
+```bash
+cp .env.example .env    # new secrets for this server, plus STRATUM_DOMAIN=your.domain
+docker compose -f docker-compose.yml -f docker-compose.deploy.yml up -d --build --wait
+```
+
+This is still the demo: services are simulated, demo users are seeded, and all four (including `admin@stratum.local`) share `STRATUM_DEMO_PASSWORD`. Use a long random value that is not used anywhere else, and remember that anyone you give it to can sign in as the administrator. There are no database backups.
+
+Verified on 2026-12-12 on a separate local stack with a locally issued certificate: sign-in and session refresh over HTTPS, `Secure` cookie, sign-in from a foreign origin rejected (403), spoofed `X-Forwarded-For` values sharing one login rate limit, and the actuator not reachable.
 
 ## Before a real deployment
 

@@ -1,0 +1,46 @@
+# Puts the stack online on one server, behind HTTPS. Used on top of docker-compose.yml:
+#   docker compose -f docker-compose.yml -f docker-compose.deploy.yml up -d --build --wait
+# Needs STRATUM_DOMAIN in .env, pointing at the server, and ports 80 and 443 open. See docs/09-deployment.md.
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      console: { condition: service_started }
+      backend: { condition: service_healthy }
+    environment:
+      STRATUM_DOMAIN: ${STRATUM_DOMAIN:?set STRATUM_DOMAIN in .env}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+
+  backend:
+    restart: unless-stopped
+    mem_limit: 1536m
+    ports: !reset []
+    environment:
+      STRATUM_CORS_ORIGINS: https://${STRATUM_DOMAIN}
+      # The demo profile turns this off for plain HTTP on localhost; here the browser always uses HTTPS.
+      STRATUM_SECURITY_REFRESHTOKEN_COOKIESECURE: "true"
+
+  console:
+    restart: unless-stopped
+    ports: !reset []
+
+  postgres:
+    restart: unless-stopped
+
+  redis:
+    restart: unless-stopped
+
+  kafka:
+    restart: unless-stopped
+    environment:
+      KAFKA_HEAP_OPTS: -Xms512m -Xmx512m
+
+volumes:
+  caddy-data:
