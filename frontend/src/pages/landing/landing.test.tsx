@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react';
 import { App } from '@/app/App';
 import { router } from '@/app/routes';
 import { json, mockFetch, problem, session } from '@/test/fetch';
+import { LandingSite } from './LandingSite';
 import { ease, span } from './story';
 
 beforeAll(async () => {
@@ -32,6 +33,22 @@ describe('landing page', () => {
     render(<App />);
     expect(await screen.findByText('24.9')).toBeInTheDocument();
     expect(fetch.mock.calls.every(([url]) => String(url).includes('/auth/'))).toBe(true);
+  });
+
+  it('links to the live demo when hosted on its own', () => {
+    const fetch = mockFetch({});
+    render(<LandingSite demoUrl="https://demo.example.com/" />);
+    for (const link of screen.getAllByRole('link', { name: /console/i })) {
+      expect(link).toHaveAttribute('href', 'https://demo.example.com/overview');
+    }
+    expect(screen.getAllByRole('link', { name: /console/i })).toHaveLength(3);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it.each([undefined, '', 'not a url', 'javascript:alert(1)'])('leaves the console links out without a usable demo address (%s)', (demoUrl) => {
+    render(<LandingSite demoUrl={demoUrl} />);
+    expect(screen.getByRole('heading', { level: 1, name: /Every transaction/ })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /console/i })).not.toBeInTheDocument();
   });
 
   it('maps scroll progress into chapter spans with gentle easing', () => {

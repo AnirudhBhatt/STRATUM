@@ -33,8 +33,11 @@ function usePrefersReducedMotion() {
 /**
  * Public front page: the STRATUM story told in five chapters over one scroll-driven 3D scene.
  * The console itself stays behind sign-in; this page calls no API.
+ *
+ * `consoleUrl` is where the console links lead: a route of this app, or a full address when the page is hosted on its
+ * own (see LandingSite). With null there is no console to link to, so those links are left out.
  */
-export function LandingPage() {
+export function LandingPage({ consoleUrl = '/overview' }: { consoleUrl?: string | null }) {
   const reduced = usePrefersReducedMotion();
   const [webgl] = useState(webglAvailable);
   const story = useRef(0);
@@ -113,7 +116,7 @@ export function LandingPage() {
         </div>
       </div>
 
-      <TopBar active={active} scrolled={scrolled} />
+      <TopBar active={active} scrolled={scrolled} consoleUrl={consoleUrl} />
 
       <main className="relative z-10">
         <section id="intro" aria-labelledby="intro-title" className="relative h-[170vh]">
@@ -153,7 +156,7 @@ export function LandingPage() {
               transition={{ duration: 1, delay: 0.8 }}
               className="mt-9 flex flex-wrap items-center justify-center gap-3"
             >
-              <PrimaryLink to="/overview">Open the console</PrimaryLink>
+              {consoleUrl && <PrimaryLink to={consoleUrl}>Open the console</PrimaryLink>}
               <a href="#flow" className="inline-flex h-11 items-center gap-2 rounded-full px-5 text-[15px] text-white/75 transition-colors hover:text-white">
                 See how it works <ArrowDown className="size-4" aria-hidden />
               </a>
@@ -243,26 +246,28 @@ export function LandingPage() {
             </div>
             <p className="mt-6 max-w-[60ch] text-[12px] leading-relaxed text-white/40">
               Measured on 10 December 2026 with k6 and scripted failure drills, on one 4 vCPU virtual machine with single-node PostgreSQL,
-              Redis and Kafka. Not production hardware. 113 backend and 42 console tests run on every change.
+              Redis and Kafka. Not production hardware. 116 backend and 47 console tests run on every change.
             </p>
           </div>
         </section>
 
         <Marquee />
 
-        <section aria-labelledby="cta-title" className="relative bg-black px-6 py-[22vh] text-center">
-          <Reveal>
-            <h2 id="cta-title" className="text-[clamp(44px,7vw,104px)] leading-[0.98] font-semibold tracking-[-0.045em]">
-              See it <span className="font-accent">run.</span>
-            </h2>
-            <p className="mx-auto mt-6 max-w-[34rem] text-[17px] leading-relaxed text-white/60">
-              Live transactions, a three-dimensional topology, fault injection and recovery, in one calm console.
-            </p>
-            <div className="mt-10 flex justify-center">
-              <PrimaryLink to="/overview">Open the console</PrimaryLink>
-            </div>
-          </Reveal>
-        </section>
+        {consoleUrl && (
+          <section aria-labelledby="cta-title" className="relative bg-black px-6 py-[22vh] text-center">
+            <Reveal>
+              <h2 id="cta-title" className="text-[clamp(44px,7vw,104px)] leading-[0.98] font-semibold tracking-[-0.045em]">
+                See it <span className="font-accent">run.</span>
+              </h2>
+              <p className="mx-auto mt-6 max-w-[34rem] text-[17px] leading-relaxed text-white/60">
+                Live transactions, a three-dimensional topology, fault injection and recovery, in one calm console.
+              </p>
+              <div className="mt-10 flex justify-center">
+                <PrimaryLink to={consoleUrl}>Open the console</PrimaryLink>
+              </div>
+            </Reveal>
+          </section>
+        )}
 
         <footer className="relative border-t border-white/10 bg-black px-6 py-10 text-[12px] text-white/40 sm:px-10">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -280,7 +285,7 @@ export function LandingPage() {
   );
 }
 
-function TopBar({ active, scrolled }: { active: Chapter; scrolled: boolean }) {
+function TopBar({ active, scrolled, consoleUrl }: { active: Chapter; scrolled: boolean; consoleUrl: string | null }) {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     const id = window.setInterval(() => setNow(new Date()), 15_000);
@@ -314,12 +319,14 @@ function TopBar({ active, scrolled }: { active: Chapter; scrolled: boolean }) {
           <time className="hidden font-mono text-[11px] text-white/40 tabular-nums sm:block" dateTime={now.toISOString()}>
             {now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
           </time>
-          <Link
-            to="/overview"
-            className="inline-flex h-8 items-center rounded-full bg-white px-4 text-[12px] font-medium text-black transition-transform active:scale-[0.97]"
-          >
-            Console
-          </Link>
+          {consoleUrl && (
+            <ConsoleLink
+              to={consoleUrl}
+              className="inline-flex h-8 items-center rounded-full bg-white px-4 text-[12px] font-medium text-black transition-transform active:scale-[0.97]"
+            >
+              Console
+            </ConsoleLink>
+          )}
         </div>
       </div>
     </header>
@@ -398,15 +405,20 @@ function Reveal({ children, delay = 0, className }: { children: ReactNode; delay
   );
 }
 
+/** A route inside this app, or a plain link when the console lives at another address. */
+function ConsoleLink({ to, className, children }: { to: string; className: string; children: ReactNode }) {
+  return /^https?:/.test(to) ? <a href={to} className={className}>{children}</a> : <Link to={to} className={className}>{children}</Link>;
+}
+
 function PrimaryLink({ to, children }: { to: string; children: ReactNode }) {
   return (
-    <Link
+    <ConsoleLink
       to={to}
       className="group inline-flex h-11 items-center gap-2 rounded-full bg-white px-6 text-[15px] font-medium text-black transition-transform active:scale-[0.97]"
     >
       {children}
       <ArrowRight className="size-4 transition-transform duration-300 group-hover:translate-x-0.5" aria-hidden />
-    </Link>
+    </ConsoleLink>
   );
 }
 
