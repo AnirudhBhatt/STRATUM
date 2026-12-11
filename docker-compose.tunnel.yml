@@ -1,0 +1,18 @@
+# Adds the proxy that a tunnel from this machine points at. Used on top of docker-compose.yml by
+# scripts/share-online.sh; see "Share it online from your own machine" in README.md.
+
+services:
+  tunnel-proxy:
+    image: caddy:2-alpine
+    depends_on:
+      console: { condition: service_healthy }
+      backend: { condition: service_healthy }
+    ports:
+      - "127.0.0.1:8090:8080"     # this machine only; the tunnel connects from here
+    volumes:
+      - ./deploy/Caddyfile.tunnel:/etc/caddy/Caddyfile:ro
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 12

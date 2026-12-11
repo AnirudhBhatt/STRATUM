@@ -60,9 +60,15 @@ cp .env.example .env    # new secrets for this server, plus STRATUM_DOMAIN=your.
 docker compose -f docker-compose.yml -f docker-compose.deploy.yml up -d --build --wait
 ```
 
-This is still the demo: services are simulated, demo users are seeded, and all four (including `admin@stratum.local`) share `STRATUM_DEMO_PASSWORD`. Use a long random value that is not used anywhere else, and remember that anyone you give it to can sign in as the administrator. There are no database backups.
+This is still the demo: services are simulated, and demo users are seeded. Set `STRATUM_DEMO_ADMIN_PASSWORD` too: without it `admin@stratum.local` shares `STRATUM_DEMO_PASSWORD` with the other three, and anyone you give that to can sign in as the administrator. Use long random values that are not used anywhere else. There are no database backups.
 
 Verified on 2026-12-12 on a separate local stack with a locally issued certificate: sign-in and session refresh over HTTPS, `Secure` cookie, sign-in from a foreign origin rejected (403), spoofed `X-Forwarded-For` values sharing one login rate limit, and the actuator not reachable.
+
+## Public demo from your own machine
+
+`scripts/share-online.sh` (see the README) adds `docker-compose.tunnel.yml` to the running stack: a Caddy proxy on 127.0.0.1:8090, which a Cloudflare quick tunnel connects to. HTTPS ends at Cloudflare, so `deploy/Caddyfile.tunnel` restores what the backend needs: the visitor's address from `CF-Connecting-IP`, `X-Forwarded-Proto: https`, and `Secure` on the refresh cookie. `http://localhost:8088` keeps working next to it. The script refuses to start while the administrator shares the demo password.
+
+Verified on 2026-12-12 over a `trycloudflare.com` address: the front page and deep links, sign-in as all four users, two session refreshes with the `Secure`, `HttpOnly`, `SameSite=Strict` cookie, the administrator rejected with the shared password (401), `ops` refused on user administration (403), sign-in from a foreign origin rejected (403), spoofed `X-Forwarded-For` values sharing one login rate limit, and actuator and Swagger not reachable.
 
 ## Before a real deployment
 

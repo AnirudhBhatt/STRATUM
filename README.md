@@ -37,13 +37,15 @@ STRATUM runs multi-step business transactions (order fulfilment across customer,
 │       └── test/                    JUnit 5 + Testcontainers suites
 ├── frontend/             Operations console (React, TypeScript, Vite, Tailwind, React Three Fiber)
 │   └── src/              app shell, components, pages, lib, styles, tests
-├── deploy/               Runtime config mounted by docker compose (Prometheus)
+├── deploy/               Runtime config mounted by docker compose (Prometheus, Caddy)
 ├── docs/                 Architecture, API, operations and performance docs (numbered)
 ├── scripts/
+│   ├── share-online.sh   Puts the local stack online through a free tunnel
 │   ├── demo/             Scripted demo scenarios (demo.py)
 │   └── load/             k6 load tests and failure drills
 ├── .github/workflows/    CI pipeline
-├── docker-compose.yml    Full local stack
+├── docker-compose.yml    Full local stack (.deploy: HTTPS on a server, .tunnel: shared from this machine)
+├── netlify.toml          The front page alone on a static host
 └── .env.example          Required settings, placeholders only
 ```
 
@@ -63,6 +65,24 @@ STRATUM_DEMO_PASSWORD=... python3 scripts/demo/demo.py   # optional: play the de
 * The stack runs the `prod,demo` profiles: production settings plus the seeded demo users and the labelled simulation harness. See [docs/09-deployment.md](docs/09-deployment.md) for what changes on a real deployment.
 * Stop with `docker compose down` (add `-v` to delete the data).
 
+## Share it online from your own machine
+
+`scripts/share-online.sh` starts the stack and opens a free Cloudflare quick tunnel to it. It prints a public `https://<random>.trycloudflare.com` address, with no account, card or open port.
+
+```bash
+scripts/share-online.sh          # start, and print the address
+scripts/share-online.sh status
+scripts/share-online.sh stop     # offline again; localhost:8088 keeps working
+```
+
+* Needs [cloudflared](https://github.com/cloudflare/cloudflared/releases) on the `PATH` or in `~/bin`, and `STRATUM_DEMO_ADMIN_PASSWORD` in `.env`. That gives `admin@stratum.local` a password of its own, so `STRATUM_DEMO_PASSWORD` can be handed out for `ops@`, `analyst@` and `viewer@`.
+* The address works while the machine is awake and online, and changes on every start. Quick tunnels have no uptime guarantee.
+* Anyone who has the address and the demo password can create transactions and inject faults as `ops@`.
+
+## Host the front page on its own
+
+`npm run build:landing` (in `frontend/`) builds only the front page, as a static site that needs no backend. [netlify.toml](netlify.toml) sets it up for Netlify. Set `VITE_DEMO_URL` there to the address of a running stack and its console buttons lead to it; without it they are left out. The value is built in, so redeploy after changing it.
+
 ## Demo
 
 [docs/10-demo.md](docs/10-demo.md) is a walkthrough. `scripts/demo/demo.py` runs six scenarios against a running stack and prints the console page to open for each:
@@ -81,7 +101,7 @@ cd backend && mvn spring-boot:run
 ```
 
 * Swagger UI: http://localhost:8080/swagger-ui.html
-* Demo users (dev profile only, password = `STRATUM_DEMO_PASSWORD`): `admin@`, `ops@`, `analyst@`, `viewer@stratum.local`
+* Demo users (dev profile only, password = `STRATUM_DEMO_PASSWORD`): `admin@`, `ops@`, `analyst@`, `viewer@stratum.local`. `STRATUM_DEMO_ADMIN_PASSWORD` optionally gives `admin@` its own
 * Tests: `cd backend && mvn test` (starts PostgreSQL with Testcontainers; Docker must be running)
 * Try a failure: create a transaction as `ops@stratum.local` with `"scenario": "INVENTORY_FAILURE"` and open `GET /api/v1/transactions/{id}/timeline` to watch the payment being voided and the order cancelled.
 

@@ -1,0 +1,26 @@
+# Entry point for a stack shared through a tunnel (scripts/share-online.sh). The tunnel ends HTTPS at Cloudflare and
+# arrives here as plain HTTP from this machine, so this proxy restores what the backend needs to know:
+# the visitor's address (Cloudflare sets CF-Connecting-IP and overwrites any value the visitor sent), for the login rate
+# limit, and that the browser used HTTPS, so the public address counts as the console's own origin.
+{
+	auto_https off
+	admin off
+}
+
+:8080 {
+	encode zstd gzip
+	header X-Robots-Tag "noindex, nofollow"
+
+	handle /api/* {
+		reverse_proxy backend:8080 {
+			header_up X-Forwarded-For {header.CF-Connecting-IP}
+			header_up X-Forwarded-Proto https
+			header_up X-Forwarded-Port 443
+			# The demo profile leaves Secure off for http://localhost:8088, which keeps working next to the tunnel.
+			header_down Set-Cookie "^(stratum_refresh=.*)$" "$1; Secure"
+		}
+	}
+	handle {
+		reverse_proxy console:8080
+	}
+}
