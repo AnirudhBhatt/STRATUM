@@ -2,6 +2,8 @@
 
 Enterprise transaction orchestration and operational resilience platform.
 
+**Live demo:** https://stratum-platform.netlify.app. The front page is always up. The full console behind it runs on demand from the author's machine, so its buttons work only while that is online.
+
 STRATUM runs multi-step business transactions (order fulfilment across customer, order, payment, inventory and notification services) as Sagas, publishes every state change through a transactional outbox to Kafka, recovers from failures safely, and gives operators a calm, precise view of what happened, including an interactive 3D topology of the system.
 
 > Downstream services in STRATUM are **simulated in-process** with real data and operator-controlled fault profiles. STRATUM does not connect to any real payment processor, CRM or warehouse.
