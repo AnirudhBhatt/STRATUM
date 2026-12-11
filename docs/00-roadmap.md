@@ -22,7 +22,7 @@
 
 ## Phase 2 plan
 
-1. `backend/pom.xml`: Spring Boot 3.4.x parent, Java 21; starters web, security, data-jpa, validation, actuator, cache; flyway-core + flyway-database-postgresql; jjwt; bouncycastle (Argon2); springdoc; logstash-logback-encoder; test: spring-boot-starter-test, spring-security-test, testcontainers postgresql, archunit.
+1. `backend/pom.xml`: Spring Boot 3.4.x parent (upgraded to 4.1.3 after Phase 11), Java 21; starters web, security, data-jpa, validation, actuator, cache; flyway-core + flyway-database-postgresql; jjwt; bouncycastle (Argon2); springdoc; logstash-logback-encoder; test: spring-boot-starter-test, spring-security-test, testcontainers postgresql, archunit.
 2. Profiles `dev`, `test`, `prod`; all secrets from environment variables; `.env.example` with placeholders.
 3. `V2__reference_data.sql`: roles, permissions, role mapping, service registry, dependencies, retry policies, synthetic customers and products. Demo users are created at startup in `dev` only, from environment-provided passwords.
 4. Auth module: login, refresh rotation with reuse detection, logout, `/auth/me`, lockout, `JwtAuthenticationFilter`.
